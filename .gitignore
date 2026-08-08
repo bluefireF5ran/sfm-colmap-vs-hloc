@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# salidas pesadas de las reconstrucciones: no van al repositorio
+datasets/
+outputs/
+*.ply
+*.bin
+*.db

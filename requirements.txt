@@ -1,0 +1,5 @@
+# Solo para regenerar las figuras a partir de results/benchmark_results.csv.
+# Reproducir el benchmark completo requiere pycolmap + hloc y GPU: ver los cuadernos.
+pandas>=2.0
+matplotlib>=3.7
+numpy>=1.24
