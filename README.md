@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/banner.svg" alt="Classical vs learned Structure from Motion: HLoc registers 85 % of images against 39 % for COLMAP" width="100%"></p>
+
 # Structure from Motion: classical SIFT vs. learned SuperPoint + SuperGlue
 
 A from-scratch SfM pipeline, plus a controlled benchmark of **COLMAP (SIFT)** against
@@ -5,6 +7,8 @@ A from-scratch SfM pipeline, plus a controlled benchmark of **COLMAP (SIFT)** ag
 
 The question is a practical one: when you hand a sparse, wide-baseline image set to a
 reconstruction pipeline, does the learned front-end actually earn the extra compute?
+
+**[Results](#tldr) · [Where SIFT still wins](#where-the-classical-pipeline-still-wins) · [Per-scene table](#full-per-scene-results) · [From-scratch pipeline](#the-pipeline-implemented-from-scratch) · [Run it](#repository-layout) · [Limitations](#limitations)**
 
 ---
 
@@ -14,11 +18,12 @@ Over 13 scenes × 30 images = **390 camera registrations attempted**:
 
 | | Registered images | Mean 3D points (outdoor) | Reprojection error | Mean time / scene |
 |---|---|---|---|---|
-| **COLMAP (SIFT)** | **154 / 390 — 39 %** | 4 417 | **0.67 px** | **129 s** (outdoor) |
-| **HLoc (SuperPoint + SuperGlue)** | **333 / 390 — 85 %** | **7 931 (+79.6 %)** | 1.28 px | 167 s (outdoor) |
+| **COLMAP (SIFT)** | **154 / 390 (39 %)** | 4 417 | **0.67 px** | **129 s** (outdoor) |
+| **HLoc (SuperPoint + SuperGlue)** | **333 / 390 (85 %)** | **7 931 (+79.6 %)** | 1.28 px | 167 s (outdoor) |
 
-**The learned front-end more than doubles how often the reconstruction closes at all** —
-and it pays for that with roughly 2× the runtime and roughly 2× the reprojection error.
+**The learned front-end more than doubles how often the reconstruction closes at all**,
+and it pays for that with about 1.5× the runtime (154 s against 104 s per scene, all 13 scenes)
+and twice the reprojection error (1.28 against 0.64 px).
 
 That trade is not a wash. A reconstruction that never converges has no error to measure.
 
@@ -31,7 +36,7 @@ outdoor scene (*TT_Family*); SuperGlue reaches it on all six.
 
 ## Why this is not the result I expected
 
-Going in, the assumption was that the deep front-end would mainly help indoors — textureless
+Going in, the assumption was that the deep front-end would mainly help indoors: textureless
 walls, repetitive surfaces, the classic SIFT failure mode. That part held: *TT_Auditorium*
 went from 10 to 29 registered images, *ETH_Living_Room* from 5 to 24.
 
@@ -41,7 +46,7 @@ scenes; the problem is not texture, it is the **wide baseline** of a 30-image su
 a video orbit. SIFT descriptors stop matching across large viewpoint changes well before
 the texture runs out, and incremental mapping then has too few verified pairs to grow from.
 
-SuperGlue's attention-based matching is what closes that gap — it matches across viewpoint
+SuperGlue's attention-based matching is what closes that gap: it matches across viewpoint
 change where nearest-neighbour descriptor matching does not.
 
 ---
@@ -59,7 +64,7 @@ tool, and they matter:
    more conservative and its points are more reliable.
 3. **Densely textured scenes.** On *ETH_Kicker* both register 29/30 images, but COLMAP
    produces **10 272** points against HLoc's **6 128**. When texture is rich and distinctive,
-   the classical descriptor is not just faster and more accurate — it is also denser.
+   the classical descriptor is not just faster and more accurate, it is also denser.
 
 ![Points, error and runtime](results/figures/tradeoff.png)
 
@@ -69,8 +74,8 @@ tool, and they matter:
 
 | Situation | Use |
 |---|---|
-| Object scans, rich texture, high image overlap, aerial photogrammetry | **COLMAP (SIFT)** — faster, more accurate, denser |
-| Indoor walkthroughs, smooth architectural surfaces, sparse-view / wide-baseline sets | **HLoc (SuperPoint + SuperGlue)** — often the only one that converges |
+| Object scans, rich texture, high image overlap, aerial photogrammetry | **COLMAP (SIFT)**: faster, more accurate, denser |
+| Indoor walkthroughs, smooth architectural surfaces, sparse-view / wide-baseline sets | **HLoc (SuperPoint + SuperGlue)**: often the only one that converges |
 | Metric accuracy is the deliverable | **COLMAP**, and add images until it converges |
 | Coverage is the deliverable and you cannot recapture | **HLoc** |
 
@@ -78,15 +83,15 @@ tool, and they matter:
 
 ## Method
 
-- **Datasets** — 6 outdoor and 7 indoor scenes from *Tanks and Temples* and *ETH3D*,
+- **Datasets**: 6 outdoor and 7 indoor scenes from *Tanks and Temples* and *ETH3D*,
   subsampled to a fixed **30 images per scene** to force a wide-baseline, sparse-view
   regime. Same images to both pipelines, no per-scene tuning.
-- **Classical pipeline** — `pycolmap`: SIFT extraction → exhaustive matching →
+- **Classical pipeline**: `pycolmap`: SIFT extraction → exhaustive matching →
   incremental mapping.
-- **Learned pipeline** — `hloc`: SuperPoint (max 4096 keypoints, NMS radius 3,
+- **Learned pipeline**: `hloc`: SuperPoint (max 4096 keypoints, NMS radius 3,
   resize to 1024) → SuperGlue matching → COLMAP incremental mapping. Only the front-end
   changes, so the comparison isolates detection and matching.
-- **Metrics** — registered images, 3D points, mean reprojection error, track length,
+- **Metrics**: registered images, 3D points, mean reprojection error, track length,
   depth range, wall-clock time.
 - Every run on the same Colab GPU runtime.
 
@@ -127,7 +132,7 @@ Machine-readable version: [`results/benchmark_results.csv`](results/benchmark_re
 ## The pipeline, implemented from scratch
 
 Before benchmarking the off-the-shelf tools, the SfM pipeline was implemented from first
-principles —
+principles in
 [`notebooks/01_sfm_pipeline_from_scratch.ipynb`](notebooks/01_sfm_pipeline_from_scratch.ipynb):
 pinhole camera model, feature detection and matching, epipolar geometry (fundamental and
 essential matrix, RANSAC, pose recovery with the cheirality check), triangulation filtered
@@ -135,11 +140,11 @@ by reprojection error, incremental registration by PnP, and bundle adjustment wi
 Jacobian.
 
 On an 11-image set of Sceaux Castle it registers **6 cameras and 225 points**, and bundle
-adjustment takes the reprojection RMSE from **0.389 px to 0.300 px (−22.8 %)**. The
-recovered camera centres trace the arc the photographer walked: −0.97 → 0 → 1.00 → 1.94 →
+adjustment takes the reprojection RMSE from **0.389 px to 0.300 px (-22.8 %)**. The
+recovered camera centres trace the arc the photographer walked: -0.97 → 0 → 1.00 → 1.94 →
 2.62 → 3.43 along X.
 
-The two-view stage reproduces the benchmark's finding at small scale — SuperGlue trades
+The two-view stage reproduces the benchmark's finding at small scale: SuperGlue trades
 precision for coverage:
 
 | Two-view stage | SIFT + ratio test | SuperPoint + SuperGlue |
@@ -154,7 +159,7 @@ Writing it end to end is what made the benchmark readable: the failures above ar
 front-end failures, not mapper failures, and you only recognise that if you have built
 the mapper.
 
-It also made the pipeline's own bugs findable. Three of them were the same mistake —
+It also made the pipeline's own bugs findable. Three of them were the same mistake,
 **filtering an array without remapping the index maps that point into it**:
 
 - the comparison table paired triangulated points with RANSAC inliers, two different
@@ -162,7 +167,7 @@ It also made the pipeline's own bugs findable. Three of them were the same mista
 - the post-processing pass filtered the point cloud twice but never rewrote
   `observations`, so per-point quality came out at 700 px instead of 0.30 px;
 - bundle adjustment pinned the *lowest-indexed* camera at the origin as its gauge, but the
-  origin belongs to the first camera of the initial pair — which need not be the lowest
+  origin belongs to the first camera of the initial pair, which need not be the lowest
   index. It erased a real pose and left two cameras stacked at (0, 0, 0).
 
 The fourth was unrelated: `ftol`/`xtol`/`gtol` at `1e-3` made the optimiser declare
@@ -214,7 +219,7 @@ and `hloc` and downloads the datasets in its first cells.
 Final project for *Computer Vision*, Computer Engineering degree, University of Granada
 (ETSIIT). Team project; I led the technical work and ran the benchmark.
 
-**Francisco Merchán Cordero** — [pacomerchanc@gmail.com](mailto:pacomerchanc@gmail.com)
+**Francisco Merchán Cordero**: [pacomerchanc@gmail.com](mailto:pacomerchanc@gmail.com)
 
 Released under the MIT licence. The datasets keep their own licences
 ([Tanks and Temples](https://www.tanksandtemples.org/), [ETH3D](https://www.eth3d.net/)).

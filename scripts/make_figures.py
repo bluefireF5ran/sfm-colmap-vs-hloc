@@ -48,16 +48,16 @@ h = 0.38
 ax.barh(y + h / 2, piv["HLoc"], h, label="HLoc (SuperPoint + SuperGlue)", color=C_HLOC)
 ax.barh(y - h / 2, piv["COLMAP"], h, label="COLMAP (SIFT)", color=C_COLMAP)
 ax.axvline(30, color="#555", lw=1, ls="--")
-ax.text(30.4, -0.9, "30 imágenes\npor escena", fontsize=7.5, color="#555", va="bottom")
+ax.text(30.4, -0.9, "30 images\nper scene", fontsize=7.5, color="#555", va="bottom")
 # separador entre escenas interiores y exteriores
 ax.axhline(n_int - 0.5, color="#bbb", lw=0.9)
-ax.text(33.4, n_int / 2 - 0.5, "I N T E R I O R", fontsize=7.5, color="#888",
+ax.text(33.4, n_int / 2 - 0.5, "I N D O O R", fontsize=7.5, color="#888",
         rotation=270, va="center", ha="center")
-ax.text(33.4, (n_int + len(piv)) / 2 - 0.5, "E X T E R I O R", fontsize=7.5, color="#888",
+ax.text(33.4, (n_int + len(piv)) / 2 - 0.5, "O U T D O O R", fontsize=7.5, color="#888",
         rotation=270, va="center", ha="center")
 ax.set_yticks(y, piv.index, fontsize=8)
-ax.set_xlabel("Imágenes registradas")
-ax.set_title("Robustez del registro por escena", fontweight="bold", loc="left", pad=22)
+ax.set_xlabel("Registered images")
+ax.set_title("Registration robustness per scene", fontweight="bold", loc="left", pad=22)
 ax.legend(frameon=False, fontsize=8, ncol=2, loc="lower left",
           bbox_to_anchor=(0, 1.005), handlelength=1.2)
 ax.set_xlim(0, 34.5)
@@ -76,16 +76,16 @@ agg = df.groupby(["scene_type", "method"]).agg(
 
 fig, axes = plt.subplots(1, 3, figsize=(9.2, 3.4))
 titulos = [
-    ("puntos", "Puntos 3D (media)", "más es mejor"),
-    ("error", "Error de reproyección (px)", "menos es mejor"),
-    ("tiempo", "Tiempo por escena (s)", "menos es mejor"),
+    ("puntos", "3D points (mean)", "higher is better"),
+    ("error", "Reprojection error (px)", "lower is better"),
+    ("tiempo", "Time per scene (s)", "lower is better"),
 ]
 for ax, (col, titulo, nota) in zip(axes, titulos):
     for i, tipo in enumerate(["Exterior", "Interior"]):
         sub = agg[agg.scene_type == tipo].set_index("method")
         ax.bar(i - 0.19, sub.loc["COLMAP", col], 0.36, color=C_COLMAP)
         ax.bar(i + 0.19, sub.loc["HLoc", col], 0.36, color=C_HLOC)
-    ax.set_xticks([0, 1], ["Exterior", "Interior"], fontsize=8)
+    ax.set_xticks([0, 1], ["Outdoor", "Indoor"], fontsize=8)
     ax.set_title(f"{titulo}\n", fontsize=9, fontweight="bold", loc="left", pad=6)
     ax.text(0, 1.01, nota, transform=ax.transAxes, fontsize=7,
             color="#666", ha="left", va="bottom")
